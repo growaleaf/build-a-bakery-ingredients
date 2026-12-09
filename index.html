@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build a Bakery Ingredient Guide</title>
+<style>
+  :root {
+    --bg: #15171e;
+    --panel: #1f222c;
+    --border: #363a48;
+    --text: #e8e9ee;
+    --muted: #949aad;
+    --accent: #4c8c6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-size: 1.1rem;
+    margin: 0 0 12px;
+  }
+  p.sub {
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 0.9rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .note {
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin: 8px 0 0;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  select, input[type="search"] {
+    padding: 10px;
+    font-size: 1rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 100%;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 4px;
+  }
+  .controls > div {
+    min-width: 140px;
+    flex: 1;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    margin-top: 16px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+  th.active {
+    color: var(--text);
+  }
+  th .arrow {
+    font-size: 0.75em;
+    margin-left: 4px;
+  }
+  td.num, th.num {
+    text-align: right;
+  }
+  td.money {
+    color: var(--accent);
+  }
+  td.muted {
+    color: var(--muted);
+  }
+  tr.ingredient-row {
+    cursor: pointer;
+  }
+  tr.ingredient-row:hover {
+    background: rgba(255, 255, 255, 0.03);
+  }
+  tr.ingredient-row.selected {
+    background: rgba(76, 140, 107, 0.12);
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 12px 0;
+  }
+  .table-scroll {
+    overflow-x: auto;
+  }
+  #detail-panel .detail-name {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+  #detail-panel .detail-desc {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin: 0 0 14px;
+  }
+  .detail-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px 20px;
+    margin-bottom: 14px;
+  }
+  .detail-fact dt {
+    color: var(--muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 2px;
+  }
+  .detail-fact dd {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .recipes-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .recipe-chip {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.8rem;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 0.78rem;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 32px;
+  }
+  footer p { margin: 0 0 6px; }
+  footer a { color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Build a Bakery Ingredient Guide</h1>
+  <p class="sub">All 24 ingredients: rarity, kind, price, stock per delivery, where to buy or find it, flavor bonus, and how many recipes use it. Click a row to see the full recipe list for that ingredient.</p>
+
+  <div class="panel">
+    <div class="controls">
+      <div>
+        <label for="section-select">Section</label>
+        <select id="section-select">
+          <option value="all">All sections</option>
+        </select>
+      </div>
+      <div>
+        <label for="rarity-select">Rarity</label>
+        <select id="rarity-select">
+          <option value="all">All rarities</option>
+        </select>
+      </div>
+      <div>
+        <label for="kind-select">Kind</label>
+        <select id="kind-select">
+          <option value="all">All kinds</option>
+        </select>
+      </div>
+      <div>
+        <label for="search-input">Search</label>
+        <input type="search" id="search-input" placeholder="Ingredient name&hellip;">
+      </div>
+    </div>
+    <div class="table-scroll">
+    <table id="ingredient-table">
+      <thead>
+        <tr>
+          <th data-key="name">Ingredient<span class="arrow"></span></th>
+          <th data-key="rarity">Rarity<span class="arrow"></span></th>
+          <th data-key="kind">Kind<span class="arrow"></span></th>
+          <th class="num" data-key="priceAmount">Price<span class="arrow"></span></th>
+          <th data-key="stockRaw">Stock / delivery<span class="arrow"></span></th>
+          <th data-key="whereToGetIt">Where to get it<span class="arrow"></span></th>
+          <th data-key="flavorBonusRaw">Flavor bonus<span class="arrow"></span></th>
+          <th class="num" data-key="recipesCount">Recipes<span class="arrow"></span></th>
+        </tr>
+      </thead>
+      <tbody id="ingredient-tbody"></tbody>
+    </table>
+    </div>
+    <div id="empty-msg" class="empty" style="display:none;">No ingredients match this filter.</div>
+  </div>
+
+  <div class="panel" id="detail-panel">
+    <h2>Recipes using this ingredient</h2>
+    <div id="detail-content"></div>
+  </div>
+
+  <footer id="disclosure">
+    <p>Data source: <a href="https://bloxodes.com/wiki/build-a-bakery/ingredients" target="_blank" rel="noopener">bloxodes.com/wiki/build-a-bakery/ingredients</a> ("Updated December 2, 2026"). Fetched 2026-12-09.</p>
+    <p>All 24 ingredients parsed (Market 18, Grown and made 6). Price for the five grown-and-made ingredients without a stall price (Pear, Orange, Matcha Leaf, Matcha Powder, Anko) is a counted value, not an amount you pay &mdash; marked "value" in the Price column.</p>
+    <p>Single source; verify in game. This is an unofficial fan tool, not affiliated with the game or Roblox.</p>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  var sections = Array.from(new Set(INGREDIENTS.map(function (i) { return i.section; }))).sort();
+  var rarities = Array.from(new Set(INGREDIENTS.map(function (i) { return i.rarity; }).filter(Boolean)));
+  var kinds = Array.from(new Set(INGREDIENTS.map(function (i) { return i.kind; }).filter(Boolean))).sort();
+
+  var RARITY_ORDER = ["Common", "Rare", "Epic", "Legendary"];
+  rarities.sort(function (a, b) {
+    return RARITY_ORDER.indexOf(a) - RARITY_ORDER.indexOf(b);
+  });
+
+  function fillSelect(select, values, allLabel) {
+    if (allLabel) {
+      var opt = document.createElement("option");
+      opt.value = "all";
+      opt.textContent = allLabel;
+      select.appendChild(opt);
+    }
+    values.forEach(function (v) {
+      var o = document.createElement("option");
+      o.value = v;
+      o.textContent = v;
+      select.appendChild(o);
+    });
+  }
+
+  var sectionSelect = document.getElementById("section-select");
+  fillSelect(sectionSelect, sections, "All sections");
+
+  var raritySelect = document.getElementById("rarity-select");
+  fillSelect(raritySelect, rarities, "All rarities");
+
+  var kindSelect = document.getElementById("kind-select");
+  fillSelect(kindSelect, kinds, "All kinds");
+
+  var tbody = document.getElementById("ingredient-tbody");
+  var emptyMsg = document.getElementById("empty-msg");
+  var headers = document.querySelectorAll("#ingredient-table th[data-key]");
+  var searchInput = document.getElementById("search-input");
+  var detailContent = document.getElementById("detail-content");
+
+  var sortKey = "name";
+  var sortDir = 1;
+  var selectedSlug = INGREDIENTS.length ? INGREDIENTS[0].slug : null;
+
+  function currentRows() {
+    var section = sectionSelect.value;
+    var rarity = raritySelect.value;
+    var kind = kindSelect.value;
+    var query = searchInput.value.trim().toLowerCase();
+    var rows = INGREDIENTS.filter(function (i) {
+      var matchesSection = section === "all" || i.section === section;
+      var matchesRarity = rarity === "all" || i.rarity === rarity;
+      var matchesKind = kind === "all" || i.kind === kind;
+      var matchesQuery = query === "" || i.name.toLowerCase().indexOf(query) !== -1;
+      return matchesSection && matchesRarity && matchesKind && matchesQuery;
+    });
+    rows = rows.slice();
+    rows.sort(function (a, b) {
+      var av = a[sortKey];
+      var bv = b[sortKey];
+      if (av === null || av === undefined) av = "";
+      if (bv === null || bv === undefined) bv = "";
+      if (typeof av === "string") {
+        return sortDir * av.localeCompare(bv);
+      }
+      return sortDir * (av - bv);
+    });
+    return rows;
+  }
+
+  function priceCell(ing) {
+    var td = document.createElement("td");
+    if (ing.priceRaw === null || ing.priceRaw === undefined) {
+      td.className = "num muted";
+      td.textContent = "—";
+      return td;
+    }
+    td.className = "num money";
+    td.textContent = ing.priceRaw;
+    return td;
+  }
+
+  function textCell(value, className) {
+    var td = document.createElement("td");
+    if (className) td.className = className;
+    if (value === null || value === undefined || value === "") {
+      td.className = (className ? className + " " : "") + "muted";
+      td.textContent = "—";
+    } else {
+      td.textContent = value;
+    }
+    return td;
+  }
+
+  function renderDetail(slug) {
+    var ing = INGREDIENTS.filter(function (i) { return i.slug === slug; })[0];
+    if (!ing) {
+      detailContent.innerHTML = "";
+      return;
+    }
+    var name = document.createElement("p");
+    name.className = "detail-name";
+    name.textContent = ing.name;
+
+    var desc = document.createElement("p");
+    desc.className = "detail-desc";
+    desc.textContent = ing.description || "";
+
+    var facts = document.createElement("dl");
+    facts.className = "detail-facts";
+    var factPairs = [
+      ["Section", ing.section],
+      ["Rarity", ing.rarity],
+      ["Kind", ing.kind],
+      ["Price", ing.priceRaw],
+      ["Stock per delivery", ing.stockRaw],
+      ["Where to get it", ing.whereToGetIt],
+      ["Flavor bonus", ing.flavorBonusRaw],
+    ];
+    factPairs.forEach(function (pair) {
+      var wrap = document.createElement("div");
+      wrap.className = "detail-fact";
+      var dt = document.createElement("dt");
+      dt.textContent = pair[0];
+      var dd = document.createElement("dd");
+      dd.textContent = pair[1] || "—";
+      wrap.appendChild(dt);
+      wrap.appendChild(dd);
+      facts.appendChild(wrap);
+    });
+
+    var recipesHeading = document.createElement("p");
+    recipesHeading.className = "detail-desc";
+    recipesHeading.textContent = ing.recipesCount + " recipe" + (ing.recipesCount === 1 ? "" : "s") + " use " + ing.name + ":";
+
+    var recipeList = document.createElement("div");
+    recipeList.className = "recipes-list";
+    ing.recipesUsedIn.forEach(function (r) {
+      var chip = document.createElement("span");
+      chip.className = "recipe-chip";
+      chip.textContent = r;
+      recipeList.appendChild(chip);
+    });
+
+    detailContent.innerHTML = "";
+    detailContent.appendChild(name);
+    detailContent.appendChild(desc);
+    detailContent.appendChild(facts);
+    detailContent.appendChild(recipesHeading);
+    detailContent.appendChild(recipeList);
+  }
+
+  function render() {
+    var rows = currentRows();
+    tbody.innerHTML = "";
+    if (rows.length === 0) {
+      emptyMsg.style.display = "block";
+    } else {
+      emptyMsg.style.display = "none";
+    }
+
+    rows.forEach(function (ing) {
+      var tr = document.createElement("tr");
+      tr.className = "ingredient-row";
+      if (ing.slug === selectedSlug) tr.classList.add("selected");
+      tr.appendChild(textCell(ing.name));
+      tr.appendChild(textCell(ing.rarity));
+      tr.appendChild(textCell(ing.kind));
+      tr.appendChild(priceCell(ing));
+      tr.appendChild(textCell(ing.stockRaw));
+      tr.appendChild(textCell(ing.whereToGetIt));
+      tr.appendChild(textCell(ing.flavorBonusRaw));
+      tr.appendChild(textCell(ing.recipesCount, "num"));
+      tr.addEventListener("click", function () {
+        selectedSlug = ing.slug;
+        render();
+        renderDetail(selectedSlug);
+      });
+      tbody.appendChild(tr);
+    });
+
+    if (selectedSlug && !rows.some(function (r) { return r.slug === selectedSlug; })) {
+      // Keep showing the last selected detail even if filtered out of the table.
+    }
+  }
+
+  headers.forEach(function (th) {
+    th.addEventListener("click", function () {
+      var key = th.getAttribute("data-key");
+      if (sortKey === key) {
+        sortDir = -sortDir;
+      } else {
+        sortKey = key;
+        sortDir = 1;
+      }
+      headers.forEach(function (h) {
+        h.classList.remove("active");
+        h.querySelector(".arrow").textContent = "";
+      });
+      th.classList.add("active");
+      th.querySelector(".arrow").textContent = sortDir === 1 ? "↑" : "↓";
+      render();
+    });
+  });
+
+  sectionSelect.addEventListener("change", render);
+  raritySelect.addEventListener("change", render);
+  kindSelect.addEventListener("change", render);
+  searchInput.addEventListener("input", render);
+
+  headers.forEach(function (h) {
+    if (h.getAttribute("data-key") === sortKey) {
+      h.classList.add("active");
+      h.querySelector(".arrow").textContent = sortDir === 1 ? "↑" : "↓";
+    }
+  });
+
+  render();
+  if (selectedSlug) renderDetail(selectedSlug);
+})();
+</script>
+</body>
+</html>
